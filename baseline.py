@@ -69,6 +69,8 @@ for i, x in enumerate(sorted(live, key=lambda r: r['station_no'])):
     if len(rows) < 3 * 365:
         continue
     vals = sorted(v for _, v in rows)
+    # live readings are compared with each day's PEAK, like for like; daily averages give the monthly normal
+    pk = sorted(v for _, v in peaks) if len(peaks) >= 3 * 365 else vals
     months = {}
     for d, v in rows:
         months.setdefault(int(d[5:7]), []).append(v)
@@ -81,10 +83,12 @@ for i, x in enumerate(sorted(live, key=lambda r: r['station_no'])):
         'name': name, 'river': river, 'catch': (x.get('catchment_name') or '').strip().title(),
         'lat': round(x['station_latitude'], 5), 'lon': round(x['station_longitude'], 5),
         'site': site, 'from': rows[0][0][:4], 'n': len(rows),
-        'p': [pct(vals, q) for q in (.05, .25, .5, .75, .9, .95, .99)],
+        'p': [pct(pk, q) for q in (.05, .25, .5, .75, .9, .95, .99)],
+        'pm': [pct(vals, q) for q in (.05, .95)],  # daily-average range, used for the tidal check
         'max': [round(top[1], 3), top[0]], 'min': round(vals[0], 3), 'mon': mon,
         # sorted sample of the distribution (101 points) so the page can place today's level
-        'cdf': [pct(vals, q / 100) for q in range(101)],
+        'cdf': [pct(pk, q / 100) for q in range(101)],
+        'basis': 'peaks' if pk is not vals else 'means',
     }
     if wk and wk[0].get('data'):
         hist[no] = [[d[0][:16], d[1]] for d in wk[0]['data'][::4] if d[1] is not None]  # hourly
@@ -93,8 +97,8 @@ for i, x in enumerate(sorted(live, key=lambda r: r['station_no'])):
         for t, v in hist[no]:
             days.setdefault(t[:10], []).append(v)
         r = [max(v) - min(v) for v in days.values() if len(v) >= 18]
-        p = stations[no]['p']
-        if r and statistics.median(r) / ((p[5] - p[0]) or .01) > 1.4:
+        p = stations[no]['pm']
+        if r and statistics.median(r) / ((p[1] - p[0]) or .01) > 1.4:
             del stations[no]; hist.pop(no)
     if i % 25 == 0:
         print(i, no, name, len(rows), flush=True)

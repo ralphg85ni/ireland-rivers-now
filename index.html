@@ -113,14 +113,14 @@ a{color:var(--acc)}
  </div>
  <div>
   <svg id="chart" role="img" aria-label="Level over the last seven days against its normal range for this month"></svg>
-  <div class="cnote"><span><i style="background:var(--acc)"></i>Level, last 7 days</span><span><i style="background:var(--line);height:10px"></i>Usual range this month (middle 80% of days)</span><span><i style="border-top:2px dashed var(--b4)"></i>Top 5% of days</span><span><i style="border-top:2px dotted var(--b6)"></i>Highest level on record</span></div>
+  <div class="cnote"><span><i style="background:var(--acc)"></i>Level, last 7 days</span><span><i style="background:var(--line);height:10px"></i>Usual daily average this month (middle 80%)</span><span><i style="border-top:2px dashed var(--b4)"></i>Top 5% of daily peaks</span><span><i style="border-top:2px dotted var(--b6)"></i>Highest level on record</span></div>
  </div>
 </div></section>
 
 <section class="band alt"><div class="wrap lists">
  <div><h2>Rising fastest</h2><div class="sub">Rise in the last 24 hours, as a share of each gauge's normal range</div><ul class="list" id="rise"></ul></div>
  <div><h2>Carrying the most water</h2><div class="sub">Flow now compared with a typical day this month</div><ul class="list" id="flow"></ul></div>
- <div><h2>Highest against normal</h2><div class="sub">Where today's level sits among every day on record</div><ul class="list" id="top"></ul></div>
+ <div><h2>Highest against normal</h2><div class="sub">Today's level against the peak of every day on record</div><ul class="list" id="top"></ul></div>
 </div></section>
 
 <section class="band"><div class="wrap">
@@ -138,7 +138,7 @@ a{color:var(--acc)}
  <div class="notes">
   <p><b>Not a flood warning.</b> For warnings use <a href="https://www.met.ie/warnings">Met Éireann</a> and your local council. For flood maps see <a href="https://www.floodinfo.ie">floodinfo.ie</a>.</p>
   <p><b>Compared with itself.</b> Each gauge is compared only with its own record since its current datum was set, so "high" means high for that spot, not deep water. Flow is in cubic metres per second where OPW measures it.</p>
-  <p><b>Normal vs record.</b> "Normal" and the percentages compare today's reading with daily average levels. Records use each day's peak, so short flood peaks count.</p>
+  <p><b>Like for like.</b> Each live reading is compared with the highest level reached on every day on record, so a brief spike on a fast river isn't mistaken for something rarer than it is. The chart's grey band shows the usual daily average for the month.</p>
   <p><b>Provisional data.</b> Readings are unchecked and can include sensor faults. Gauges silent for more than six hours are greyed out. Tidal, estuary and canal gauges are left out.</p>
   <p><b>Rain and warnings.</b> Rainfall is from Met Éireann's automatic rain gauges, raw and unchecked, summed over the last 24 hours to the latest reading (usually an hour or two behind). Warnings are shown as issued by Met Éireann; always check <a href="https://www.met.ie/warnings">met.ie</a> for the latest.</p>
   <p><b>Republic only.</b> Northern Ireland's river gauges are run by DfI Rivers and aren't in this feed.</p>
@@ -152,7 +152,7 @@ a{color:var(--acc)}
 <script>
 {
 const BANDS=['Low','Normal','Above normal','High','Very high','Exceptional','Record level'];
-const BDESC=['Lower than 3 in 4 days','Middle half of days','Higher than 3 in 4 days','Top 10% of days','Top 5% of days','Top 1% of days','Above its highest recorded level'];
+const BDESC=['Below 3 in 4 daily peaks','Middle half of daily peaks','Above 3 in 4 daily peaks','Top 10% of daily peaks','Top 5% of daily peaks','Top 1% of daily peaks','Above its highest recorded level'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -243,7 +243,7 @@ function pick(no,scroll){
  $('gsub').textContent=`${g.river} · ${g.catch} basin · gauge ${g.no}`;
  const vb=g.vsMon;
  $('gverd').innerHTML=g.stale?`No reading since <b>${esc(fmtT(g.t))}</b>.`:
-  (g.band==6?`Above its <b>highest recorded level</b> since ${esc(g.from)}.`:`Higher than <b>${Math.floor(g.rank)}%</b> of days since ${esc(g.from)}.`)+(vb!=null?` ${esc(m(vb))} against a typical ${MON[D.month-1]} day.`:'');
+  (g.band==6?`Above its <b>highest recorded level</b> since ${esc(g.from)}.`:`Higher than its peak on <b>${Math.floor(g.rank)}%</b> of days since ${esc(g.from)}.`)+(vb!=null?` ${esc(m(vb))} against a typical ${MON[D.month-1]} day.`:'');
  $('gchip').innerHTML=`<i style="background:var(--b${g.band})"></i>${BANDS[g.band]} · ${BDESC[g.band]}`;
  $('gkv').innerHTML=[['Last reading',fmtT(g.t)],['Change, 3 hours',m(g.d3)],['Change, 24 hours',m(g.d24)],['Highest recorded level',`${m(g.max[0]-g.v).replace('+','').replace('−','')} ${g.max[0]>=g.v?'above':'below'} now, on ${new Date(g.max[1]).toLocaleDateString('en-IE',{day:'numeric',month:'short',year:'numeric'})}`]].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
  {const n=(D.rain||[]).map(r=>[km(g.lat,g.lon,r.lat,r.lon),r]).sort((a,b)=>a[0]-b[0])[0];if(n&&n[0]<=40)$('gkv').insertAdjacentHTML('beforeend',`<dt>Rain nearby</dt><dd>${n[1].mm24} mm in 24 hours at ${esc(n[1].name)}, ${Math.round(n[0])} km away</dd>`)}

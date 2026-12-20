@@ -269,7 +269,7 @@ function follow(){
  const tm=s=>new Date(s+':00Z').toLocaleString('en-IE',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Dublin'});
  $('alog').innerHTML=(F.latest||[]).slice(0,12).map(i=>`<li><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--b${i.band});margin-right:6px"></i>${esc(i.title)}<small>${esc(tm(i.t))}</small></li>`).join('')||'<li class="empty">No alerts yet. New ones appear here when a gauge rises into high or beyond, or settles back to normal.</li>';
 }
-$('fc').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('fu').value);$('fc').textContent='Copied'}catch(e){$('fu').select();$('fc').textContent='Select and copy'}setTimeout(()=>$('fc').textContent='Copy',2000)});
+$('fc').addEventListener('click',async()=>{try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path:'feed-copied: '+$('fu').value.split('/feeds/')[1],title:'Feed address copied',event:true})}catch(e){}try{await navigator.clipboard.writeText($('fu').value);$('fc').textContent='Copied'}catch(e){$('fu').select();$('fc').textContent='Select and copy'}setTimeout(()=>$('fc').textContent='Copy',2000)});
 function legend(cnt,live){
  if(mode=='fc'){const F=(D.forecast||{}).cells||[];$('legend').innerHTML=F.length?RAIN.map(r=>`<span><i style="background:${r[1]}"></i>${r[2]} ${F.filter(c=>rc(c[3])===r).length}</span>`).join('')+`<span>Met Éireann forecast, model run ${esc(fmtT((D.forecast.run||'').slice(0,16)))}</span>`:'<span>The forecast is unavailable right now.</span>';return}
  if(mode=='rain'){const R=D.rain||[];$('legend').innerHTML=R.length?RAIN.map(r=>`<span><i style="background:${r[1]}"></i>${r[2]} ${R.filter(x=>rc(x.mm24)===r).length}</span>`).join('')+`<span>Met Éireann rain gauges, to ${esc(fmtT(R.map(x=>x.t).sort().pop()))}</span>`:'<span>Rainfall data is unavailable right now.</span>';return}
@@ -318,6 +318,7 @@ function pick(no,scroll){
  $('gkv').insertAdjacentHTML('beforeend',`<dt>Alerts</dt><dd><a href="#follow" id="fol">Follow this gauge</a></dd>`);
  $('fol').onclick=e=>{e.preventDefault();$('fg').value='g-'+g.no;$('fg').onchange();$('follow').scrollIntoView()};
  drawChart();
+ if(scroll)try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path:'/gauge/'+g.no,title:g.name+' ('+g.river+')'})}catch(e){}
  if(scroll)$('gauge').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
 
@@ -423,7 +424,7 @@ mapEl.addEventListener('pointermove',e=>{const fc=e.target.closest('.fc');if(fc)
 mapEl.addEventListener('pointerleave',()=>$('tip').hidden=true);
 mapEl.addEventListener('click',e=>{const c=e.target.closest('.g');if(c)pick(c.dataset.no,true)});
 document.addEventListener('click',e=>{const b=e.target.closest('.list button');if(b)pick(b.dataset.no,true)});
-for(const [id,md] of [['mRiv','riv'],['mRain','rain'],['mFc','fc']])$(id).addEventListener('click',()=>{mode=md;$('mRiv').setAttribute('aria-pressed',md=='riv');$('mRain').setAttribute('aria-pressed',md=='rain');$('mFc').setAttribute('aria-pressed',md=='fc');const live=D.gauges.filter(g=>!g.stale);legend(BANDS.map((_,i)=>live.filter(g=>g.band==i).length),live);drawMap()});
+for(const [id,md] of [['mRiv','riv'],['mRain','rain'],['mFc','fc']])$(id).addEventListener('click',()=>{try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path:'map-'+md,title:'Map view: '+md,event:true})}catch(e){}mode=md;$('mRiv').setAttribute('aria-pressed',md=='riv');$('mRain').setAttribute('aria-pressed',md=='rain');$('mFc').setAttribute('aria-pressed',md=='fc');const live=D.gauges.filter(g=>!g.stale);legend(BANDS.map((_,i)=>live.filter(g=>g.band==i).length),live);drawMap()});
 $('sf').addEventListener('submit',e=>{e.preventDefault();find(true)});
 $('q').addEventListener('change',()=>find(true));
 function find(scroll){const q=$('q').value.toLowerCase().split(' · ')[0].trim();if(!q)return;
@@ -442,3 +443,4 @@ Promise.all([j('data.json'),j('island.json')]).then(([d,i])=>{
 addEventListener('hashchange',()=>{const h=location.hash.match(/^#g-(\d+)$/);if(h&&G[h[1]]&&h[1]!==sel)pick(h[1],true)});
 }
 </script>
+<script data-goatcounter="https://irelandrivers.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>

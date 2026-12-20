@@ -8,7 +8,8 @@ Baselines come from baseline.py (run once).
 Usage: python3 refresh.py <site dir>
 Stops without writing anything if the history or baseline file can't be read.
 """
-import json, sys, os, urllib.request, datetime as dt, zipfile, io, csv, re, html
+import json, sys, os, time, urllib.request, datetime as dt, zipfile, io, csv, re, html
+import xml.etree.ElementTree as ET
 
 SITE = sys.argv[1]
 URL = 'https://waterlevel.ie/hydro-data/data/internet/layers/10/index.json'
@@ -208,6 +209,57 @@ def met_warnings():
         out.append({k: x.get(k) for k in ('type', 'level', 'headline', 'onset', 'expiry', 'updated', 'regions')} | {'text': text})
     return out
 
+def met_forecast():
+    """Rain forecast for the next 24 and 48 hours on a ~33 km grid over the gauges.
+    Fetched at most hourly (Met Éireann's model runs every few hours); otherwise the
+    previous forecast.json is reused."""
+    path = os.path.join(SITE, 'forecast.json')
+    old = None
+    try:
+        old = json.load(open(path))
+        if (now - dt.datetime.fromisoformat(old['fetched'])).total_seconds() < 55 * 60:
+            return old
+    except Exception:
+        pass
+    S = 0.3
+    cells = {}
+    for no, b in base.items():
+        k = f"{round(b['lat'] / S)}_{round(b['lon'] / (S * 1.6))}"
+        cells.setdefault(k, (round(round(b['lat'] / S) * S, 3), round(round(b['lon'] / (S * 1.6)) * S * 1.6, 3)))
+    out, run, fails = {}, None, 0
+    for k, (lat, lon) in sorted(cells.items()):
+        url = f'http://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast?lat={lat};long={lon}'
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+                root = ET.parse(r).getroot()
+        except Exception:
+            fails += 1
+            if old and k in old.get('cells', {}):
+                out[k] = old['cells'][k]
+            continue
+        m = root.find('meta/model')
+        run = run or (m.get('termin') if m is not None else None)
+        r24 = r48 = 0.0
+        for t in root.iter('time'):
+            pr = t.find('location/precipitation')
+            if pr is None:
+                continue
+            f = dt.datetime.fromisoformat(t.get('from').replace('Z', '+00:00'))
+            e = dt.datetime.fromisoformat(t.get('to').replace('Z', '+00:00'))
+            if (e - f).total_seconds() != 3600 or e <= now:
+                continue  # hourly steps only, so nothing is counted twice
+            h = (e - now).total_seconds() / 3600
+            v = float(pr.get('value') or 0)
+            if h <= 24: r24 += v
+            if h <= 48: r48 += v
+        out[k] = [lat, lon, round(r24, 1), round(r48, 1)]
+        time.sleep(0.3)
+    if fails > len(cells) / 2:
+        raise RuntimeError(f'{fails} of {len(cells)} forecast requests failed')
+    fc = {'fetched': now.isoformat(timespec='minutes'), 'run': run, 'cells': out}
+    save('forecast.json', fc)
+    return fc
+
 extra = {}
 for key, fn in (('rain', met_rain), ('warnings', met_warnings)):
     try:
@@ -216,6 +268,85 @@ for key, fn in (('rain', met_rain), ('warnings', met_warnings)):
         print(f'{key} unavailable: {e}')
         extra[key] = None
 
+try:
+    fc = met_forecast()
+    for o in out:
+        b = base[o['no']]
+        c = fc['cells'].get(f"{round(b['lat'] / 0.3)}_{round(b['lon'] / 0.48)}")
+        if c:
+            o['f24'], o['f48'] = c[2], c[3]
+    extra['forecast'] = {'run': fc.get('run'), 'fetched': fc['fetched'], 'cells': list(fc['cells'].values())}
+except Exception as e:
+    print(f'forecast unavailable: {e}')
+    extra['forecast'] = None
+
+# ---- alerts: a feed item when a gauge rises into High or beyond, and when it's back to normal ----
+BANDN = ['Low', 'Normal', 'Above normal', 'High', 'Very high', 'Exceptional', 'Record level']
+SITE_URL = os.environ.get('SITE_URL', '').rstrip('/')
+try:
+    A = json.load(open(os.path.join(SITE, 'alerts.json')))
+except Exception:
+    A = {'ep': {}, 'items': []}  # first run: no history, so no items until levels change
+first = not A['ep'] and not A['items']
+for o in live:
+    no, bd = o['no'], o['band']
+    ep = A['ep'].get(no)  # peak band of the gauge's current high-water episode, or None
+    item = None
+    if first:
+        if bd >= 3:
+            A['ep'][no] = bd
+        continue
+    if bd >= 3 and (ep is None or bd > ep):
+        A['ep'][no] = bd
+        what = f"{o['name']} ({o['river']}) is now {BANDN[bd].lower()}"
+        why = ('above its highest recorded level' if bd == 6 else
+               f"higher than its peak on {int(o['rank'])}% of days since {o['from']}")
+        rise = '' if o['d24'] is None else f", {'up' if o['d24'] >= 0 else 'down'} {abs(o['d24']):.2f} m in 24 hours"
+        item = {'title': what, 'text': f"{what}: {why}. Level {o['v']:.2f} m{rise}."}
+    elif ep is not None and bd <= 1:
+        del A['ep'][no]
+        what = f"{o['name']} ({o['river']}) is back to normal"
+        item = {'title': what, 'text': f"{what} after peaking at {BANDN[ep].lower()}."}
+    if item:
+        item.update({'id': f"{no}-{o['t']}-{bd}", 'no': no, 'catch': o['catch'], 't': o['t'], 'band': bd})
+        A['items'].insert(0, item)
+keep = (now - dt.timedelta(days=30)).strftime('%Y-%m-%dT%H:%M')
+A['items'] = [i for i in A['items'] if i['t'] >= keep][:500]
+save('alerts.json', A)
+
+def slug(x):
+    return re.sub(r'[^a-z0-9]+', '-', x.lower()).strip('-')
+
+def rss(path, title, desc, items):
+    def e(x):
+        return html.escape(str(x), quote=True)
+    rows = ''.join(
+        f"<item><title>{e(i['title'])}</title><link>{e(SITE_URL + '/#g-' + i['no'])}</link>"
+        f"<guid isPermaLink=\"false\">{e(i['id'])}</guid>"
+        f"<pubDate>{dt.datetime.fromisoformat(i['t'] + '+00:00').strftime('%a, %d %b %Y %H:%M:%S +0000')}</pubDate>"
+        f"<description>{e(i['text'])}</description></item>" for i in items[:50])
+    x = (f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>{e(title)}</title>'
+         f'<link>{e(SITE_URL + "/")}</link><description>{e(desc)}</description>'
+         f'<lastBuildDate>{now.strftime("%a, %d %b %Y %H:%M:%S +0000")}</lastBuildDate>{rows}</channel></rss>')
+    fp = os.path.join(SITE, 'feeds', path)
+    with open(fp + '.tmp', 'w') as f:
+        f.write(x)
+    os.replace(fp + '.tmp', fp)
+
+os.makedirs(os.path.join(SITE, 'feeds'), exist_ok=True)
+SRC = 'Ireland\'s rivers now. River levels from OPW waterlevel.ie (CC BY 4.0). Not a flood warning service.'
+rss('all.xml', 'Irish rivers: gauges running high', 'Every OPW gauge that rises into high or beyond, and when it is back to normal. ' + SRC, A['items'])
+basins = {}
+for o in out:
+    basins.setdefault(o['catch'], []).append(o['no'])
+    rss(f"g-{o['no']}.xml", f"{o['name']} ({o['river']}) river level alerts",
+        f"Alerts when {o['name']} rises into high or beyond. " + SRC, [i for i in A['items'] if i['no'] == o['no']])
+for c in basins:
+    rss(f"basin-{slug(c)}.xml", f"{c} basin river level alerts", f"Alerts for gauges in the {c} basin. " + SRC,
+        [i for i in A['items'] if i['catch'] == c])
+extra['feeds'] = {'base': SITE_URL, 'basins': {c: slug(c) for c in sorted(basins)},
+                  'latest': A['items'][:20]}
+
 save('spark.json', {'start': grid0.strftime('%Y-%m-%dT%H:%M'), 's': spark})
 save('data.json', {'updated': now.isoformat(timespec='minutes'), 'month': now.month, 'gauges': out, **extra})
-print(f"OK {now:%Y-%m-%d %H:%M} rain={len(extra['rain'] or [])} warnings={len(extra['warnings'] or [])} gauges={len(out)} live={len(live)} high={cnt[3]} vhigh={cnt[4]} exc={cnt[5]} rec={cnt[6]}")
+print(f"OK {now:%Y-%m-%d %H:%M} forecast={len((extra.get('forecast') or {}).get('cells', []))} rain={len(extra['rain'] or [])} warnings={len(extra['warnings'] or [])} gauges={len(out)} live={len(live)} high={cnt[3]} vhigh={cnt[4]} exc={cnt[5]} rec={cnt[6]}")

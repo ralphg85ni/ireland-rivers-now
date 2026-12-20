@@ -39,9 +39,30 @@ h1{font-size:clamp(36px,5vw,54px);font-weight:700}
 .warn{background:#ffffff10;border:1px solid #ffffff22;border-left:4px solid var(--wl);border-radius:8px;padding:8px 12px;font-size:14px}
 .warn summary{cursor:pointer;list-style:none;min-height:24px}.warn summary::-webkit-details-marker{display:none}
 .warn b{font-weight:600}.warn span{color:var(--hmute)}.warn p{margin:6px 0 0;white-space:pre-line;color:var(--hmute)}
-.modes{display:flex;gap:6px;margin-bottom:8px}
+.modes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .modes button{font:500 14px Barlow,sans-serif;color:var(--hmute);background:transparent;border:1px solid #ffffff2a;border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer}
 .modes button[aria-pressed=true]{background:var(--hink);color:var(--hero);border-color:var(--hink)}
+.fh{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start;margin-top:14px}
+@media(max-width:820px){.fh{grid-template-columns:minmax(0,1fr)}}
+.fhnow{font:600 clamp(22px,2.6vw,28px)/1.2 "Barlow Condensed",sans-serif;margin:10px 0 4px}
+#fhc{width:100%;height:340px;display:block}
+.ev{list-style:none;margin:0;padding:0;counter-reset:e}
+.ev li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}
+.ev li::before{counter-increment:e;content:counter(e);color:var(--mute);font-size:13px}
+.ev b{font-weight:600}.ev small{grid-column:2;color:var(--mute);font-size:13px}
+.ev .p{grid-row:1/3;grid-column:3;font:600 22px/1 "Barlow Condensed",sans-serif;text-align:right}
+.ev .p small{display:block;font:400 12px Barlow,sans-serif}
+.ev li.cur{background:light-dark(#eef6fb,#16303a)}
+.follow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);margin-top:14px}
+@media(max-width:820px){.follow{grid-template-columns:minmax(0,1fr)}}
+.fsel{display:grid;gap:10px}
+.fsel label{font-size:14px;color:var(--mute)}
+.fsel select,.furl input{font:16px Barlow,sans-serif;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;width:100%}
+.furl{display:flex;gap:8px;margin-top:6px}
+.furl button,.btn{font:600 15px Barlow,sans-serif;padding:10px 16px;border-radius:8px;border:0;background:var(--acc);color:#fff;min-height:44px;cursor:pointer;white-space:nowrap}
+.alog{list-style:none;margin:0;padding:0}
+.alog li{padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.alog small{display:block;color:var(--mute);font-size:13px}
 .tip{position:fixed;pointer-events:none;background:#0a1416ee;color:#eef6f5;border:1px solid #ffffff2a;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.35;max-width:240px;z-index:9}
 .search{display:flex;gap:8px;margin-top:18px}
 .search input{flex:1;font:16px Barlow,sans-serif;padding:10px 12px;border-radius:8px;border:1px solid #ffffff33;background:#ffffff12;color:var(--hink);min-height:44px}
@@ -69,10 +90,11 @@ h1{font-size:clamp(36px,5vw,54px);font-weight:700}
 .list .v small{display:block;font:400 12px Barlow,sans-serif;color:var(--mute)}
 .alt{background:var(--card);border-block:1px solid var(--line)}
 .bars{margin-top:14px;display:grid;gap:8px}
-.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em 5.5em;gap:10px;align-items:center;font-size:15px}
 .bar .t{height:14px;background:var(--line);border-radius:4px;overflow:hidden;display:flex;gap:2px}
 .bar .t span{height:100%}
 .bar .c{text-align:right;color:var(--mute);font-size:13px}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px}.bar .t{grid-column:1/-1;grid-row:2}}
 .empty{color:var(--mute)}
 .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 40px;font-size:15px;color:var(--mute)}
 .notes p{margin:0}
@@ -97,7 +119,7 @@ a{color:var(--acc)}
   <form class="search" id="sf"><input id="q" list="ql" placeholder="Find a town, gauge or river" autocomplete="off" aria-label="Find a gauge"><datalist id="ql"></datalist></form>
  </div>
  <div>
-  <div class="modes"><button id="mRiv" aria-pressed="true">River levels</button><button id="mRain" aria-pressed="false">Rain, last 24 hours</button></div>
+  <div class="modes"><button id="mRiv" aria-pressed="true">River levels</button><button id="mRain" aria-pressed="false">Rain, last 24 hours</button><button id="mFc" aria-pressed="false">Rain, next 48 hours</button></div>
   <svg id="map" viewBox="0 0 600 640" role="img" aria-label="Map of Ireland with river gauges coloured by how high they are against their own history"></svg>
   <div class="legend" id="legend"></div>
  </div>
@@ -124,11 +146,32 @@ a{color:var(--acc)}
 </div></section>
 
 <section class="band"><div class="wrap">
- <h2>By river basin</h2><div class="sub">Share of each basin's gauges running high, very high or beyond (basins with four or more gauges)</div>
+ <h2>By river basin</h2><div class="sub">Share of each basin's gauges running high, very high or beyond, and the rain forecast for the next 48 hours (basins with four or more gauges)</div>
  <div class="bars" id="basins"></div>
 </div></section>
 
-<section class="band alt"><div class="wrap">
+<section class="band"><div class="wrap">
+ <h2>Flood days since 1990</h2><div class="sub">Share of gauges at a level they reach only 1 day in 100, every day since 1990</div>
+ <p class="fhnow" id="fhnow"></p><div class="sub" id="fhsub"></div>
+ <div class="fh"><div><svg id="fhc" role="img" aria-label="Share of gauges at a 1-in-100-day level each week since 1990"></svg><div class="foot" id="fhfoot"></div></div>
+ <div><h3 style="font-size:22px">Biggest flood events</h3><ol class="ev" id="ev"></ol></div></div>
+</div></section>
+
+<section class="band alt" id="follow"><div class="wrap">
+ <h2>Follow a river</h2><div class="sub">Get an alert when a gauge rises into high or beyond, and when it's back to normal</div>
+ <div class="follow">
+  <div class="fsel">
+   <label for="fg">A single gauge</label><select id="fg"></select>
+   <label for="fb">Or a whole river basin</label><select id="fb"></select>
+   <label for="fu">Feed address</label>
+   <div class="furl"><input id="fu" readonly aria-label="Feed address"><button id="fc" type="button">Copy</button></div>
+   <div class="foot" id="fnote">Paste the address into a feed reader such as Feedly or Inoreader, or into an automation tool such as IFTTT or Zapier, to get alerts on your phone, by email or in Slack.</div>
+  </div>
+  <div><h3 style="font-size:22px;margin-bottom:6px">Latest alerts</h3><ul class="alog" id="alog"></ul></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
  <h2>Storm log</h2><div class="sub">Number of gauges that reached high, very high or exceptional at some point each day</div>
  <div class="days" id="days"></div><div class="foot" id="dayslbl"></div>
 </div></section>
@@ -140,6 +183,7 @@ a{color:var(--acc)}
   <p><b>Compared with itself.</b> Each gauge is compared only with its own record since its current datum was set, so "high" means high for that spot, not deep water. Flow is in cubic metres per second where OPW measures it.</p>
   <p><b>Like for like.</b> Each live reading is compared with the highest level reached on every day on record, so a brief spike on a fast river isn't mistaken for something rarer than it is. The chart's grey band shows the usual daily average for the month.</p>
   <p><b>Provisional data.</b> Readings are unchecked and can include sensor faults. Gauges silent for more than six hours are greyed out. Tidal, estuary and canal gauges are left out.</p>
+  <p><b>Rain forecast.</b> Met Éireann's forecast API, summed hourly for the next 24 and 48 hours on a grid of about 30 km, refreshed hourly. Forecasts are not certain, especially for showers.</p>
   <p><b>Rain and warnings.</b> Rainfall is from Met Éireann's automatic rain gauges, raw and unchecked, summed over the last 24 hours to the latest reading (usually an hour or two behind). Warnings are shown as issued by Met Éireann; always check <a href="https://www.met.ie/warnings">met.ie</a> for the latest.</p>
   <p><b>Republic only.</b> Northern Ireland's river gauges are run by DfI Rivers and aren't in this feed.</p>
   <p><b>Sources.</b> Office of Public Works, <a href="https://waterlevel.ie">waterlevel.ie</a> and Hydro-Data, CC BY 4.0. Rainfall and warnings: Met Éireann, CC BY 4.0 and Met Éireann open data licence. Gauges numbered above 41000 are excluded under OPW terms.</p>
@@ -188,7 +232,7 @@ function render(){
  const r=live.filter(g=>g.r24!=null).sort((a,b)=>b.r24-a.r24)[0];
  const t=live.slice().sort((a,b)=>b.rank-a.rank||(b.v-b.p[6])-(a.v-a.p[6]))[0];
  $('figs').innerHTML=[
-  [hi,'gauges in their top 10% of days'],
+  [hi,'gauges in their top 10% of daily peaks'],
   [r&&r.r24>0?esc(r.name):'None','rising fastest'+(r&&r.r24>0?` (${m(r.d24)} in 24h)`:'')],
   [t?esc(t.name):'–','highest for its spot'+(t?` (${esc(BANDS[t.band].toLowerCase())})`:'')]
  ].map(([b,s],i)=>`<div><b${i?' class="nm"':''}>${b}</b><span>${s}</span></div>`).join('');
@@ -205,11 +249,29 @@ function render(){
  const by={};live.forEach(g=>{(by[g.catch]??=[]).push(g)});
  const rows=Object.entries(by).filter(([,a])=>a.length>=4).map(([k,a])=>({k,a,s:a.filter(g=>g.band>=3).length/a.length,mean:a.reduce((x,g)=>x+g.rank,0)/a.length})).sort((x,y)=>y.s-x.s||y.mean-x.mean).slice(0,14);
  $('basins').innerHTML=rows.map(r=>{const seg=[6,5,4,3].map(b=>{const n=r.a.filter(g=>g.band==b).length;return n?`<span style="width:${n/r.a.length*100}%;background:var(--b${b})" title="${BANDS[b]}: ${n}"></span>`:''}).join('');
-  return `<div class="bar"><span>${esc(r.k)}</span><div class="t">${seg}</div><span class="c">${Math.round(r.s*100)}% of ${r.a.length}</span></div>`}).join('');
+  const f=r.a.filter(g=>g.f48!=null),fm=f.length?f.reduce((x,g)=>x+g.f48,0)/f.length:null;
+  return `<div class="bar"><span>${esc(r.k)}</span><div class="t">${seg}</div><span class="c">${Math.round(r.s*100)}% of ${r.a.length}</span><span class="c">${fm==null?'':Math.round(fm)+' mm due'}</span></div>`}).join('');
+ follow();
  $('upd').textContent=`Levels refreshed ${up.toLocaleString('en-IE',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Dublin'})} (Irish time). The page checks for new readings regularly; OPW gauges report every 15 minutes.`;
 }
 
+function follow(){
+ const F=D.feeds;if(!F){$('follow').hidden=true;return}
+ const base=F.base||'';
+ const gs=D.gauges.slice().sort((a,b)=>a.name.localeCompare(b.name));
+ $('fg').innerHTML='<option value="">All gauges in Ireland</option>'+gs.map(g=>`<option value="g-${esc(g.no)}">${esc(g.name)} · ${esc(g.river)}</option>`).join('');
+ $('fb').innerHTML='<option value="">Choose a basin</option>'+Object.entries(F.basins).map(([c,s])=>`<option value="basin-${esc(s)}">${esc(c)}</option>`).join('');
+ const set=v=>{$('fu').value=(base||'[public site]')+'/feeds/'+(v||'all')+'.xml'};
+ $('fg').onchange=()=>{$('fb').value='';set($('fg').value)};
+ $('fb').onchange=()=>{$('fg').value='';set($('fb').value||$('fg').value)};
+ set('');
+ if(!base)$('fnote').textContent='Feeds need the public version of this page (on GitHub Pages), where each address starts with the site link.';
+ const tm=s=>new Date(s+':00Z').toLocaleString('en-IE',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Dublin'});
+ $('alog').innerHTML=(F.latest||[]).slice(0,12).map(i=>`<li><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--b${i.band});margin-right:6px"></i>${esc(i.title)}<small>${esc(tm(i.t))}</small></li>`).join('')||'<li class="empty">No alerts yet. New ones appear here when a gauge rises into high or beyond, or settles back to normal.</li>';
+}
+$('fc').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('fu').value);$('fc').textContent='Copied'}catch(e){$('fu').select();$('fc').textContent='Select and copy'}setTimeout(()=>$('fc').textContent='Copy',2000)});
 function legend(cnt,live){
+ if(mode=='fc'){const F=(D.forecast||{}).cells||[];$('legend').innerHTML=F.length?RAIN.map(r=>`<span><i style="background:${r[1]}"></i>${r[2]} ${F.filter(c=>rc(c[3])===r).length}</span>`).join('')+`<span>Met Éireann forecast, model run ${esc(fmtT((D.forecast.run||'').slice(0,16)))}</span>`:'<span>The forecast is unavailable right now.</span>';return}
  if(mode=='rain'){const R=D.rain||[];$('legend').innerHTML=R.length?RAIN.map(r=>`<span><i style="background:${r[1]}"></i>${r[2]} ${R.filter(x=>rc(x.mm24)===r).length}</span>`).join('')+`<span>Met Éireann rain gauges, to ${esc(fmtT(R.map(x=>x.t).sort().pop()))}</span>`:'<span>Rainfall data is unavailable right now.</span>';return}
  $('legend').innerHTML=BANDS.map((b,i)=>`<span><i style="background:var(--d${i})"></i>${b} ${cnt[i]}</span>`).join('')+`<span><i style="background:transparent;border:1px solid var(--d1)"></i>No recent reading ${D.gauges.length-live.length}</span>`;
 }
@@ -231,6 +293,10 @@ function drawMap(){
   gs=D.gauges.map(g=>{const [x,y]=px(g.lon,g.lat);return `<circle cx="${x}" cy="${y}" r="2.2" fill="#4f6266"/>`}).join('');
   rain=(D.rain||[]).slice().sort((a,b)=>a.mm24-b.mm24).map(r=>{const [x,y]=px(r.lon,r.lat);return `<circle class="rg" data-r="${esc(r.no)}" cx="${x}" cy="${y}" r="${(4+Math.sqrt(r.mm24)*2.4).toFixed(1)}" fill="${rc(r.mm24)[1]}" stroke="#0e2226" stroke-width="1.5"/>`}).join('');
  }
+ if(mode=='fc'){
+  gs=D.gauges.map(g=>{const [x,y]=px(g.lon,g.lat);return `<circle cx="${x}" cy="${y}" r="2.2" fill="#4f6266"/>`}).join('');
+  rain=((D.forecast||{}).cells||[]).slice().sort((a,b)=>a[3]-b[3]).map((c,i)=>{const [x,y]=px(c[1],c[0]);return `<circle class="fc" data-i="${i}" data-v="${c[2]}|${c[3]}" cx="${x}" cy="${y}" r="${(4+Math.sqrt(c[3])*2.4).toFixed(1)}" fill="${rc(c[3])[1]}" stroke="#0e2226" stroke-width="1.5"/>`}).join('');
+ }
  const s=sel?G[sel]:null, ring=s?(()=>{const [x,y]=px(s.lon,s.lat);return `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#fff" stroke-width="2"/>`})():'';
  svg.innerHTML=poly+bd+gs+rain+ring+`<text x="592" y="${px(-6.3,55.3)[1]}" text-anchor="end" fill="#7a9ca1" font-size="14" style="font-family:Barlow,sans-serif">Northern Ireland · not in this feed</text>`;
 }
@@ -247,7 +313,10 @@ function pick(no,scroll){
  $('gchip').innerHTML=`<i style="background:var(--b${g.band})"></i>${BANDS[g.band]} · ${BDESC[g.band]}`;
  $('gkv').innerHTML=[['Last reading',fmtT(g.t)],['Change, 3 hours',m(g.d3)],['Change, 24 hours',m(g.d24)],['Highest recorded level',`${m(g.max[0]-g.v).replace('+','').replace('−','')} ${g.max[0]>=g.v?'above':'below'} now, on ${new Date(g.max[1]).toLocaleDateString('en-IE',{day:'numeric',month:'short',year:'numeric'})}`]].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
  {const n=(D.rain||[]).map(r=>[km(g.lat,g.lon,r.lat,r.lon),r]).sort((a,b)=>a[0]-b[0])[0];if(n&&n[0]<=40)$('gkv').insertAdjacentHTML('beforeend',`<dt>Rain nearby</dt><dd>${n[1].mm24} mm in 24 hours at ${esc(n[1].name)}, ${Math.round(n[0])} km away</dd>`)}
+ if(g.f48!=null)$('gkv').insertAdjacentHTML('beforeend',`<dt>Rain forecast</dt><dd>${esc(g.f24)} mm in the next 24 hours, ${esc(g.f48)} mm in 48</dd>`);
  if(g.q)$('gkv').insertAdjacentHTML('beforeend',`<dt>Flow</dt><dd>${esc(fq(g.q.v))}${g.q.x!=null?` · ${esc(g.q.x)}× a typical ${MON[D.month-1]} day`:''}</dd><dt>Highest flow</dt><dd>${esc(fq(g.q.max[0]))} on ${esc(new Date(g.q.max[1]).toLocaleDateString('en-IE',{day:'numeric',month:'short',year:'numeric'}))}</dd>`);
+ $('gkv').insertAdjacentHTML('beforeend',`<dt>Alerts</dt><dd><a href="#follow" id="fol">Follow this gauge</a></dd>`);
+ $('fol').onclick=e=>{e.preventDefault();$('fg').value='g-'+g.no;$('fg').onchange();$('follow').scrollIntoView()};
  drawChart();
  if(scroll)$('gauge').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
@@ -286,6 +355,57 @@ function drawChart(){
 
 function tipShow(e,html){const t=$('tip');t.innerHTML=html;t.hidden=false;const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8),yy=e.clientY+16+t.offsetHeight>innerHeight?e.clientY-t.offsetHeight-12:e.clientY+16;t.style.left=x+'px';t.style.top=yy+'px'}
 
+const NAMES={'2015-12':'Storms Desmond and Frank','2016-01':'Storms Desmond and Frank','2009-11':'November 2009 floods','2020-02':'Storms Ciara, Dennis and Jorge','2020-03':'Storms Ciara, Dennis and Jorge','2024-11':'Storm Bert','2025-11':'Storm Claudia'};
+const dfmt=(k,o)=>new Date(k+'T12:00Z').toLocaleDateString('en-IE',o||{day:'numeric',month:'short',year:'numeric'});
+function floodHist(F,L){
+ const H={};for(const [k,v] of Object.entries(F.days))if(v[0]>=40)H[k]=[v[3]/v[0],v[1]/v[0]];
+ const last=Object.keys(F.days).sort().pop();
+ for(const [k,r] of Object.entries(L||{}))if(k>last&&r.n>=40)H[k]=[r.exc/r.n,r.high/r.n];
+ const live=D.gauges.filter(g=>!g.stale),n=live.length||1;
+ const today=new Date().toISOString().slice(0,10);
+ const t1=Math.max(live.filter(g=>g.band>=5).length/n,(H[today]||[0])[0]),t10=Math.max(live.filter(g=>g.band>=3).length/n,(H[today]||[0,0])[1]);
+ H[today]=[t1,t10];
+ const keys=Object.keys(H).sort();
+ // events: runs of days with 10%+ of gauges at a 1-in-100-day level, gaps of up to 4 days
+ const ev=[];let cur=null;
+ for(const k of keys){if(H[k][0]<0.10)continue;
+  if(cur&&(new Date(k)-new Date(cur.end))/864e5<=4){cur.end=k;if(H[k][0]>cur.p){cur.p=H[k][0];cur.day=k;cur.p10=H[k][1]}}
+  else{cur={start:k,end:k,p:H[k][0],day:k,p10:H[k][1]};ev.push(cur)}}
+ const curEv=ev.find(e=>e.end>=keys[keys.length-3]);
+ // headline: compare today with every earlier day outside the current event
+ const before=k=>k<(curEv?curEv.start:today);
+ const pct=a=>Math.round(a*100);
+ let head,sub='';
+ const rank=(i)=>{const below=keys.filter(k=>before(k)&&H[k][i]<H[today][i]).length,tot=keys.filter(before).length;return Math.floor(below/tot*100)};
+ if(t1>=0.03){const s=keys.filter(k=>before(k)&&H[k][0]>=t1).pop();
+  head=s?`The most gauges at a 1-in-100-day level since ${dfmt(s)}`:`The most gauges at a 1-in-100-day level since records here began`;
+  sub=`${pct(t1)}% of gauges are at a level they reach only 1 day in 100. On a typical day it's 1%.`}
+ else if(t10>=0.15){const s=keys.filter(k=>before(k)&&H[k][1]>=t10).pop();
+  head=s?`The widest-spread high water since ${dfmt(s)}`:`The widest-spread high water on record here`;
+  sub=`${pct(t10)}% of gauges are in their top 10% of daily peaks, more than on ${rank(1)}% of days since 1990.`}
+ else{head=`A ${t10<0.08?'quiet':'fairly typical'} day on Ireland's rivers`;sub=`${pct(t10)}% of gauges are in their top 10% of daily peaks. On an average day it's 10%.`}
+ $('fhnow').textContent=head;$('fhsub').textContent=sub;
+ if(t1>=0.03||t10>=0.15)$('lede').textContent=head+'. '+sub;
+ // chart: weekly maximum
+ const wk=[];for(let i=0;i<keys.length;i+=7){const s=keys.slice(i,i+7);let m=0,mk=s[0];s.forEach(k=>{if(H[k][0]>m){m=H[k][0];mk=k}});wk.push([mk,m])}
+ const svg=$('fhc'),draw=()=>{const w=svg.clientWidth||700,h=340,L=34,R=8,T=14,B=24;
+  const t0=new Date(keys[0]).getTime(),t9=new Date(keys[keys.length-1]).getTime();
+  const x=k=>L+(w-L-R)*(new Date(k).getTime()-t0)/(t9-t0),y=v=>T+(h-T-B)*(1-v);
+  let o=[0,.25,.5,.75,1].map(v=>`<line x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v*100}%</text>`).join('');
+  for(let yr=1990;yr<=+keys[keys.length-1].slice(0,4);yr+=5)o+=`<text x="${x(yr+'-01-01')}" y="${h-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${yr}</text>`;
+  o+=wk.map(([k,v])=>v>0?`<line x1="${x(k).toFixed(1)}" x2="${x(k).toFixed(1)}" y1="${y(0)}" y2="${y(v).toFixed(1)}" stroke="var(--b3)" stroke-width="1.6"/>`:'').join('');
+  const top=w<600?[]:ev.slice().sort((a,b)=>b.p-a.p).slice(0,4).sort((a,b)=>a.day<b.day?-1:1);
+  o+=top.map((e,i)=>{const nm=NAMES[e.day.slice(0,7)]||dfmt(e.day,{month:'long',year:'numeric'});const xx=x(e.day);let anc=i%2?'end':'start';if(xx<w*0.25)anc='start';if(xx>w*0.85)anc='end';return `<text x="${xx+(anc=='end'?-6:6)}" y="${y(e.p)+10}" text-anchor="${anc}" font-size="12" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="3">${esc(nm)}</text>`}).join('');
+  if(curEv)o+=`<circle cx="${x(curEv.day)}" cy="${y(curEv.p)}" r="5" fill="var(--b6)" stroke="var(--bg)" stroke-width="2"/>`;
+  o+=`<rect id="fhit" x="${L}" y="${T}" width="${w-L-R}" height="${h-T-B}" fill="transparent"/>`;
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.innerHTML=o;
+  svg.querySelector('#fhit').onpointermove=e=>{const b=svg.getBoundingClientRect();const f=(e.clientX-b.left-L)/(w-L-R);const p=wk[Math.max(0,Math.min(wk.length-1,Math.round(f*(wk.length-1))))];tipShow(e,`<b>Week of ${esc(dfmt(p[0]))}</b><br>${pct(p[1])}% of gauges at a 1-in-100-day level`)};
+  svg.querySelector('#fhit').onpointerleave=()=>$('tip').hidden=true};
+ new ResizeObserver(draw).observe(svg);draw();
+ $('fhfoot').textContent=`Weekly highest share. About 80 gauges reported in 1990, rising to ${n} today, so early years rest on fewer rivers.`;
+ $('ev').innerHTML=ev.slice().sort((a,b)=>b.p-a.p).slice(0,10).map(e=>{const nm=NAMES[e.day.slice(0,7)];
+  return `<li${e===curEv?' class="cur"':''}><b>${esc(nm||dfmt(e.day,{month:'long',year:'numeric'}))}</b><small>Peak ${esc(dfmt(e.day))}${e===curEv?' · happening now':''}</small><span class="p">${pct(e.p)}%<small>at 1-in-100</small></span></li>`}).join('');
+}
 function days(L){
  const k=Object.keys(L).sort();
  if(k.length<2){$('days').hidden=true;$('dayslbl').textContent='The log starts today. Each day adds a bar showing how many gauges ran high, very high and exceptional, so a storm shows up as a spike.';return}
@@ -296,13 +416,14 @@ function days(L){
 
 let I;
 const mapEl=$('map');
-mapEl.addEventListener('pointermove',e=>{const rr=e.target.closest('.rg');if(rr){const r=(D.rain||[]).find(x=>x.no==rr.dataset.r);tipShow(e,`<b>${esc(r.name)}</b>, ${esc(r.county)}<br>${r.mm24} mm in 24 hours<br>${r.mm3} mm in the last 3 hours`);return}
+mapEl.addEventListener('pointermove',e=>{const fc=e.target.closest('.fc');if(fc){const [a,b]=fc.dataset.v.split('|');tipShow(e,`<b>Forecast rain</b><br>${esc(a)} mm in the next 24 hours<br>${esc(b)} mm in the next 48 hours`);return}
+ const rr=e.target.closest('.rg');if(rr){const r=(D.rain||[]).find(x=>x.no==rr.dataset.r);tipShow(e,`<b>${esc(r.name)}</b>, ${esc(r.county)}<br>${r.mm24} mm in 24 hours<br>${r.mm3} mm in the last 3 hours`);return}
  const c=e.target.closest('.g');if(!c){$('tip').hidden=true;return}const g=G[c.dataset.no];
  tipShow(e,`<b>${esc(g.name)}</b><br>${esc(g.river)}<br>${g.stale?'No recent reading':esc(BANDS[g.band])+(g.d24!=null?` · ${esc(m(g.d24))} in 24h`:'')}`)});
 mapEl.addEventListener('pointerleave',()=>$('tip').hidden=true);
 mapEl.addEventListener('click',e=>{const c=e.target.closest('.g');if(c)pick(c.dataset.no,true)});
 document.addEventListener('click',e=>{const b=e.target.closest('.list button');if(b)pick(b.dataset.no,true)});
-for(const [id,md] of [['mRiv','riv'],['mRain','rain']])$(id).addEventListener('click',()=>{mode=md;$('mRiv').setAttribute('aria-pressed',md=='riv');$('mRain').setAttribute('aria-pressed',md=='rain');const live=D.gauges.filter(g=>!g.stale);legend(BANDS.map((_,i)=>live.filter(g=>g.band==i).length),live);drawMap()});
+for(const [id,md] of [['mRiv','riv'],['mRain','rain'],['mFc','fc']])$(id).addEventListener('click',()=>{mode=md;$('mRiv').setAttribute('aria-pressed',md=='riv');$('mRain').setAttribute('aria-pressed',md=='rain');$('mFc').setAttribute('aria-pressed',md=='fc');const live=D.gauges.filter(g=>!g.stale);legend(BANDS.map((_,i)=>live.filter(g=>g.band==i).length),live);drawMap()});
 $('sf').addEventListener('submit',e=>{e.preventDefault();find(true)});
 $('q').addEventListener('change',()=>find(true));
 function find(scroll){const q=$('q').value.toLowerCase().split(' · ')[0].trim();if(!q)return;
@@ -316,7 +437,7 @@ Promise.all([j('data.json'),j('island.json')]).then(([d,i])=>{
  const first=h&&G[h[1]]?h[1]:D.gauges.filter(g=>!g.stale).sort((a,b)=>b.rank-a.rank)[0].no;
  pick(first,false);
  j('spark.json').then(s=>{S=s;drawChart()}).catch(()=>{});
- j('daily.json').then(days).catch(()=>days({}));
+ j('daily.json').then(L=>{days(L);j('floodhistory.json').then(F=>floodHist(F,L)).catch(()=>{})}).catch(()=>days({}));
 }).catch(e=>{$('title').textContent='River data is unavailable right now';$('lede').textContent='The latest readings could not be loaded. Try again in a few minutes.'});
 addEventListener('hashchange',()=>{const h=location.hash.match(/^#g-(\d+)$/);if(h&&G[h[1]]&&h[1]!==sel)pick(h[1],true)});
 }

@@ -6,12 +6,12 @@ on:
   workflow_dispatch:
     inputs:
       first_run:
-        description: "First run only: start from the history in data/history-seed.json"
+        description: "First run only: start from the history in history-seed.json"
         type: boolean
         default: false
   push:
     branches: [main]
-    paths: ["site/**", "scripts/**", ".github/workflows/**"]
+    paths: ["index.html", "refresh.py", "island.json", "metstations.json", "baseline.json", ".github/workflows/**"]
 
 permissions: {}
 
@@ -36,8 +36,7 @@ jobs:
       - name: Assemble working copy
         run: |
           mkdir out
-          cp site/* out/
-          cp data/baseline.json data/daily.json out/
+          cp index.html island.json metstations.json baseline.json daily.json out/
 
       - name: Fetch rolling history from the live site
         env:
@@ -48,7 +47,7 @@ jobs:
              && python3 -c "import json,sys; d=json.load(open('out/history.json')); sys.exit(0 if len(d['h'])>100 else 1)"; then
             echo "History restored from the live site"
           elif [ "$FIRST_RUN" = "true" ]; then
-            cp data/history-seed.json out/history.json
+            cp history-seed.json out/history.json
             echo "First run: started from the seed history"
           else
             echo "::error::Could not read history.json from $BASE. Nothing was changed. If this is the very first run, start the workflow by hand with 'First run' ticked."
@@ -58,16 +57,16 @@ jobs:
       - id: run
         name: Refresh
         run: |
-          python3 scripts/refresh.py out | tee run.log
+          python3 refresh.py out | tee run.log
           grep -q '^OK ' run.log && echo "ok=true" >> "$GITHUB_OUTPUT"
 
       - name: Save the daily storm log
         run: |
-          cp out/daily.json data/daily.json
-          if ! git diff --quiet data/daily.json; then
+          cp out/daily.json daily.json
+          if ! git diff --quiet daily.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data/daily.json
+            git add daily.json
             git commit -m "Storm log $(date -u +%Y-%m-%d)" -q
             git pull --rebase -q && git push -q
           fi
